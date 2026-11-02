@@ -131,6 +131,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `lhp generate`), orchestration job
   config in `lhp dag` (`job` format) and the monitoring job config in `lhp generate`.
   The pipeline-config and job-config JSON schemas gain `libraries` and `tasks`.
+- **A bad monitoring job config no longer leaves partial monitoring output
+  (#372).** `lhp generate` wrote `monitoring/<env>/union_event_logs.py` before
+  loading the monitoring job config, so a missing file at a `${token}` path (`LHP-IO-001`), invalid YAML
+  (`LHP-IO-002`), a non-mapping (`LHP-CFG-008`) or a rejected `name`/`tasks` value
+  (`LHP-CFG-072`) failed after the notebook was already on disk. The job config is now
+  loaded and checked, and both artifacts rendered, before any monitoring artifact is
+  removed or written.
 - **`lhp validate` reports pipeline-config errors under their own code and title.**
   The bundle preflight re-labelled every error raised while loading
   `pipeline_config.yaml` as "Bundle catalog/schema validation failed" with
