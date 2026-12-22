@@ -5,8 +5,8 @@ Targets the two arms that the monitoring e2e baselines never exercise:
 1. The destructive ``cleanup_artifacts`` branch that ``shutil.rmtree``s a
    generated pipeline directory when monitoring is disabled, gated on a
    standalone full-line match in ``monitoring.py`` for the
-   ``FLOWGROUP_ID = "monitoring"`` marker (``monitoring_service.py`` L278-295).
-2. The four ``finalize_artifacts`` raise paths that validate the monitoring
+   ``FLOWGROUP_ID = "monitoring"`` marker.
+2. The five ``finalize_artifacts`` raise paths that validate the monitoring
    job config: ``LHP-CFG-008`` (missing ``job_config_path``), ``LHP-IO-001``
    (file absent), ``LHP-IO-002`` (YAML parse error), and ``LHP-CFG-008``
    (top-level non-mapping), plus ``LHP-CFG-072`` from the job-key checks.
@@ -245,7 +245,7 @@ def test_finalize_writes_notebook_and_job_resource(tmp_path):
 
     config_dir = project_root / "config"
     config_dir.mkdir()
-    (config_dir / "job.yaml").write_text("max_concurrent_runs: 1\n", encoding="utf-8")
+    (config_dir / "job.yaml").write_text("max_concurrent_runs: 7\n", encoding="utf-8")
 
     service = _make_service(
         project_root,
@@ -260,6 +260,10 @@ def test_finalize_writes_notebook_and_job_resource(tmp_path):
     assert job_resource.read_text(encoding="utf-8").startswith(
         MonitoringFinalizerService._MONITORING_JOB_HEADER
     )
+    # 7 is not the default (1), so this proves the user's config reached the output.
+    job_yaml = job_resource.read_text(encoding="utf-8")
+    assert "max_concurrent_runs: 7" in job_yaml
+    assert "acme_event_log_monitoring_job:" in job_yaml
 
 
 @pytest.mark.unit

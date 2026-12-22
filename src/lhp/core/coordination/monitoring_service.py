@@ -125,14 +125,20 @@ class MonitoringFinalizerService(BaseMonitoringFinalizerService):
         The monitoring job config is loaded and checked, and both artifacts
         are rendered, before anything on disk is touched, so a bad job config
         fails without leaving a partial set of monitoring artifacts behind.
+
+        Raises:
+            LHPConfigError: ``LHP-CFG-008`` if the job config is unusable (see
+                :meth:`_load_monitoring_job_config`), or ``LHP-CFG-072`` if its
+                ``name`` or ``tasks`` value is rejected.
+            LHPFileError: ``LHP-IO-001`` if the job config file does not exist,
+                ``LHP-IO-002`` if it is not valid YAML.
         """
         if not self._last_build_result:
             self.cleanup_artifacts(env, output_dir)
             return
 
-        from lhp.core.codegen.template_renderer import TemplateRenderer
-
-        from ..jobs.job_generator import JobGenerator
+        from lhp.core.codegen import TemplateRenderer
+        from lhp.core.jobs import JobGenerator
 
         substitution_mgr = self._substitution_manager(env)
 
@@ -182,14 +188,16 @@ class MonitoringFinalizerService(BaseMonitoringFinalizerService):
         """Load, substitute and resolve the monitoring job config.
 
         Raises:
-            LHPConfigError: ``LHP-CFG-008`` if ``job_config_path`` is unset or
-                the file is not a YAML mapping.
+            LHPConfigError: ``LHP-CFG-008`` if ``job_config_path`` is unset, the
+                file is not a YAML mapping, or ``${secret:key}`` is used with no
+                default secret scope; ``LHP-CFG-059`` for a malformed
+                ``${secret:...}`` reference.
             LHPFileError: ``LHP-IO-001`` if the file does not exist,
                 ``LHP-IO-002`` if it is not valid YAML.
         """
         import yaml
 
-        from ..jobs.job_generator import JobGenerator
+        from lhp.core.jobs import JobGenerator
 
         raw_job_config_rel_path = self.project_config.monitoring.job_config_path
         # Substitute tokens (e.g. ${env}) in the path; tokenized paths only
